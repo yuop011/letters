@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#d98eaa">
+<title>メッセージレター</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ===== 色とフォント ===== */
+:root{
+  /* 背景色 */
+  --page-bg:#d98eaa;
+
+  /* 背景の上の文字色 */
+  --page-text:#f8e4ed;
+  --page-sub:#fff8fb;
+  --page-line:#fff8fb;
+
+  /* 手紙の中の文字色 */
+  --ink:#80566b;
+  --muted:#b9859d;
+  --paper:#fff4f7;
+
+  /* フォント */
+  --hand: 'Shippori Mincho', serif;
+  --serif: 'Shippori Mincho', serif;
+}
+
+*{
+  box-sizing:border-box;
+}
+
+body{
+  margin:0;
+  min-height:100vh;
+  color:var(--page-text);
+  font-family:var(--serif);
+  background:var(--page-bg);
+}
+
+.page{
+  width:min(100% - 30px,760px);
+  margin:auto;
+  padding:42px 0 50px;
+}
+
+header{
+  text-align:center;
+  margin-bottom:30px;
+}
+
+.eyebrow{
+  font:11px Arial,sans-serif;
+  letter-spacing:.24em;
+  color:var(--page-sub);
+}
+
+/* ページ上部のタイトル */
+h1{
+  font-size:clamp(38px,10vw,54px);
+  font-weight:400;
+  font-style:italic;
+  margin:9px 0 5px;
+  color:#fff8fb;
+}
+
+.subtitle{
+  font-size:13px;
+  letter-spacing:.1em;
+  color:var(--page-sub);
+  margin:0;
+}
+
+.hint{
+  font-size:13px;
+  color:var(--page-sub);
+  margin-top:20px;
+}
+
+/* ===== 封筒一覧 ===== */
+.grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:34px 15px;
+  padding-top:20px;
+}
+
+.item{
+  text-align:center;
+  min-width:0;
+}
+
+.envelope-btn{
+  border:0;
+  background:none;
+  padding:0;
+  width:100%;
+  cursor:pointer;
+  color:inherit;
+  -webkit-tap-highlight-color:transparent;
+}
+
+.envelope{
+  position:relative;
+  display:block;
+  width:100%;
+  aspect-ratio:1.42/1;
+  perspective:700px;
+  filter:drop-shadow(0 7px 8px #9b587733);
+  transition:transform .2s;
+}
+
+.envelope-btn:active .envelope{
+  transform:scale(.98);
+}
+
+/* ===== 封筒デザイン：ダスティピンク ===== */
+
+/* 封筒の背面 */
+.env-back{
+  position:absolute;
+  inset:0;
+  border:1px solid #e5bfd0;
+  border-radius:5px;
+  background:linear-gradient(
+    145deg,
+    #d99bb5,
+    #f4dce6
+  );
+}
+
+/* 中から見える便箋 */
+.letter-peek{
+  position:absolute;
+  z-index:2;
+  left:10%;
+  width:80%;
+  height:75%;
+  bottom:7%;
+  border-radius:3px;
+  background:linear-gradient(
+    #fff8fb,
+    #fff0f5
+  );
+  box-shadow:0 1px 4px #80566b22;
+  transition:transform .6s cubic-bezier(.2,.9,.25,1.15) .55s;
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  padding-top:12px;
+  color:#c77c9b;
+  font-size:10px;
+  letter-spacing:.12em;
+}
+
+/* 封筒の前面 */
+.env-front{
+  position:absolute;
+  inset:0;
+  z-index:3;
+  border-radius:5px;
+  background:linear-gradient(
+    145deg,
+    #fff6f9,
+    #f2dfe7
+  );
+  clip-path:polygon(
+    0 0,
+    50% 55%,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
+  border:1px solid #eacbd8;
+}
+
+/* 左右の折り目 */
+.env-fold-left,
+.env-fold-right{
+  position:absolute;
+  z-index:4;
+  inset:0;
+  pointer-events:none;
+}
+
+.env-fold-left{
+  background:linear-gradient(
+    35deg,
+    transparent 49.5%,
+    #e8b7cb 50%,
+    transparent 50.7%
+  );
+}
+
+.env-fold-right{
+  background:linear-gradient(
+    145deg,
+    transparent 49.5%,
+    #d99ab5 50%,
+    transparent 50.7%
+  );
+}
+
+/* 封筒のフラップ */
+.flap{
+  position:absolute;
+  z-index:5;
+  left:0;
+  top:0;
+  width:100%;
+  height:57%;
+  background:linear-gradient(
+    180deg,
+    #fff7fa,
+    #e8b4c9
+  );
+  clip-path:polygon(
+    0 0,
+    100% 0,
+    50% 100%
+  );
+  transform-origin:50% 0;
+  transform:rotateX(0);
+  transition:
+    transform .55s cubic-bezier(.45,0,.2,1.25) .15s,
+    z-index 0s .4s,
+    filter .55s .15s;
+}
+
+/* シーリングスタンプ */
+.seal{
+  position:absolute;
+  z-index:6;
+  left:50%;
+  top:53%;
+  transform:translate(-50%,-50%);
+  width:39px;
+  height:39px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  color:#fff;
+  background:radial-gradient(
+    circle at 35% 30%,
+    #d77fa3,
+    #f2b8ce 76%
+  );
+  border:2px solid #ffffff99;
+  box-shadow:0 2px 5px #80566b33;
+  transition:opacity .25s,transform .25s;
+}
+
+/* 差出人の名前 */
+.sender{
+  display:block;
+  margin-top:9px;
+  font-size:15px;
+  letter-spacing:.05em;
+  font-family:var(--hand);
+  color:#fff8fb;
+}
+
+/* 番号 */
+.num{
+  display:block;
+  margin-top:3px;
+  font:10px Arial,sans-serif;
+  letter-spacing:.2em;
+  color:var(--page-sub);
+}
+
+/* ===== 開封アニメーション ===== */
+.item.opened .seal{
+  opacity:0;
+  transform:translate(-50%,-50%) scale(1.5);
+}
+
+.item.opened .flap{
+  transform:rotateX(180deg);
+  z-index:1;
+  filter:brightness(.93);
+}
+
+.item.opened .letter-peek{
+  transform:translateY(-58%);
+}
+
+.item.opened .envelope{
+  animation:wobble .5s ease .05s;
+}
+
+@keyframes wobble{
+  0%,100%{transform:rotate(0)}
+  30%{transform:rotate(-2.5deg)}
+  60%{transform:rotate(2deg)}
+}
+
+/* OPEN表示 */
+.open-mark{
+  display:none;
+  color:#a66d87;
+  font:italic 12px Arial,sans-serif;
+  letter-spacing:.08em;
+  margin-top:4px;
+}
+
+.item.opened .open-mark{
+  display:block;
+}
+
+/* ===== メンバー紹介 ===== */
+.members-section{
+  margin-top:66px;
+  padding-top:32px;
+  border-top:1px solid var(--page-line);
+}
+
+.members-heading{
+  text-align:center;
+  margin-bottom:28px;
+}
+
+.members-heading h2{
+  font-size:clamp(22px,5vw,29px);
+  font-weight:400;
+  letter-spacing:.045em;
+  margin:11px 0 7px;
+  color:#f8e8ee;
+}
+
+.members-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px 12px;
+}
+
+.member-card{
+  display:flex;
+  align-items:center;
+  gap:11px;
+  min-width:0;
+  padding:10px;
+  background:#fffdf9;
+  border:1px solid #00000014;
+  border-radius:4px;
+  box-shadow:0 3px 8px #00000012;
+}
+
+.member-photo-wrap{
+  position:relative;
+  width:78px;
+  aspect-ratio:3/4;
+  flex-shrink:0;
+  background:#f0dfe6;
+  overflow:hidden;
+}
+
+.member-photo{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+.member-photo-placeholder{
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  color:#a98796;
+  font:10px Arial,sans-serif;
+  letter-spacing:.08em;
+  text-align:center;
+  padding:5px;
+}
+
+/* メンバーの番号 */
+.member-number{
+  font:9px Arial,sans-serif;
+  color:#c99bb0;
+  letter-spacing:.12em;
+}
+
+/* メンバーの名前 */
+.member-name{
+  font-size:15px;
+  color:#8c5d73;
+  margin:5px 0;
+  overflow-wrap:anywhere;
+}
+
+/* メンバーの特徴 */
+.member-feature{
+  font-size:11px;
+  line-height:1.7;
+  color:#c77c9b;
+  overflow-wrap:anywhere;
+}
+
+/* ===== 手紙モーダル ===== */
+.modal{
+  position:fixed;
+  inset:0;
+  z-index:20;
+  background:#33232d99;
+  backdrop-filter:blur(5px);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:17px;
+  perspective:1100px;
+}
+
+.modal.show{
+  display:flex;
+  animation:fade .3s ease both;
+}
+
+@keyframes fade{
+  from{opacity:0}
+  to{opacity:1}
+}
+
+.letter-card{
+  position:relative;
+  width:min(100%,490px);
+  height:auto;
+  max-height:88vh;
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding:35px 25px 25px;
+  color:var(--ink);
+  background:linear-gradient(145deg,#fff,#faf6fc);
+  border:1px solid #e5d9ed;
+  box-shadow:0 20px 60px #21163055;
+  border-radius:5px;
+  transform-origin:50% 0;
+  animation:unfold .6s cubic-bezier(.2,.8,.2,1) both;
+}
+
+@keyframes unfold{
+  from{
+    opacity:0;
+    transform:translateY(50px) rotateX(-70deg) scale(.7);
+  }
+  60%{opacity:1}
+  to{
+    opacity:1;
+    transform:translateY(0) rotateX(0) scale(1);
+  }
+}
+
+
+
+.close{
+  position:absolute;
+  right:15px;
+  top:12px;
+  z-index:2;
+  width:34px;
+  height:34px;
+  border:1px solid #ead5df;
+  border-radius:50%;
+  background:#fff;
+  color:var(--ink);
+  font:20px Arial;
+  cursor:pointer;
+}
+
+.inner{
+  position:relative;
+  z-index:1;
+}
+
+.kicker{
+  text-align:center;
+  font:10px Arial,sans-serif;
+  letter-spacing:.22em;
+  color:var(--muted);
+}
+
+/* 手紙を開いたときの宛名 */
+.letter-card h2{
+  text-align:left;
+  font-size:26px;
+  font-weight:400;
+  margin:25px 0 30px;
+  font-family:var(--hand);
+  color:#8c5d73;
+}
+
+/* 手紙の本文 */
+.message{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  min-height:90px;
+  line-height:2.1;
+  font-size:19px;
+  color:#b66f8c;
+  font-family:var(--hand);
+}
+
+.message img{
+  display:block;
+  width:100%;
+  height:auto;
+}
+
+/* 手紙の差出人 */
+.signature{
+  text-align:right;
+  margin-top:24px;
+  font-size:19px;
+  color:#a85f7e;
+  font-family:var(--hand);
+}
+
+.bottom{
+  text-align:center;
+  margin-top:30px;
+  font-size:11px;
+  letter-spacing:.12em;
+  color:#d9a9bd;
+}
+
+.back{
+  display:block;
+  margin:23px auto 0;
+  padding:10px 22px;
+  border:1px solid #e6cbd7;
+  border-radius:30px;
+  background:#fff1f5;
+  color:var(--ink);
+  cursor:pointer;
+  font-size:13px;
+}
+
+/* ===== 画面サイズに合わせた調整 ===== */
+@media(min-width:600px){
+  .page{
+    padding-top:55px;
+  }
+
+  .grid{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:38px 20px;
+  }
+
+  .members-grid{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:16px;
+  }
+
+  .member-card{
+    display:block;
+    text-align:center;
+    padding:12px;
+  }
+
+  .member-photo-wrap{
+    width:100%;
+    max-width:170px;
+    margin:0 auto 10px;
+  }
+
+  .member-info{
+    text-align:center;
+  }
+}
+
+@media(max-width:360px){
+  .members-grid{
+    grid-template-columns:1fr;
+  }
+}
+
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{
+    transition:none!important;
+    animation:none!important;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<main class="page">
+
+  <header>
+    <div class="eyebrow">A LITTLE GIFT FOR YOU</div>
+    <h1 id="title"></h1>
+    <p class="subtitle">3回生からのメッセージ</p>
+    <p class="hint">好きな封筒をタップしてください</p>
+  </header>
+
+  <section class="grid" id="grid" aria-label="手紙の一覧"></section>
+
+  <section class="members-section" aria-labelledby="members-title">
+    <div class="members-heading">
+      <div class="eyebrow">OUR TEAM</div>
+      <h2 id="members-title">26 TEAM MEMBER LIST</h2>
+    </div>
+    <div class="members-grid" id="members-grid"></div>
+  </section>
+
+</main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="to">
+
+  <article class="letter-card">
+
+    <button class="close" id="close" aria-label="閉じる">×</button>
+
+    <div class="inner">
+      <div class="kicker">A LETTER FOR YOU</div>
+      <h2 id="to"></h2>
+      <div class="message" id="message"></div>
+      <div class="signature" id="from"></div>
+      <div class="bottom"></div>
+      <button class="back" id="back">封筒の一覧に戻る</button>
+    </div>
+
+  </article>
+</div>
+
+<script>
+
+/* ===== 名前と背景色 ===== */
+/* ここを変えると、ページの名前と背景色を変更できます */
+
+const theme = {
+  name:"ちあ",
+  bg:"#d98eaa"
+};
+
+const recipient = theme.name;
+
+document.getElementById("title").textContent = `${recipient}`;
+document.title = `${recipient}`;
+
+const rootStyle = document.documentElement.style;
+
+rootStyle.setProperty("--page-bg",theme.bg);
+
+if(theme.dark){
+  rootStyle.setProperty("--page-text","#ffffff");
+  rootStyle.setProperty("--page-sub","#ffffffcc");
+  rootStyle.setProperty("--page-line","#ffffff40");
+}
+
+document.querySelector('meta[name="theme-color"]')?.setAttribute("content",theme.bg);
+
+
+/* ===== 手紙 ===== */
+/* image に手書き画像のパスを入れると画像で表示できます */
+
+const letters = [
+
+  {
+    name:"ちあ",
+    from:"よる",
+    message:"いつも変わらず笑顔で真剣にプレーしてくれるちあはすごくチームを支えてくれてるなって思います。このリーグ期間、試合でちあが色んな場面で助けてくれて、流れを変える場面が本当にたくさんあったし、それはちあが今までどこでも手を抜かずにやってきた結果だと思います。ドローもずっと練習してて、どんどんその精度や周りとの連携も高くなってるなって思います。試合ではちあがボールを持つと安心できる、そんな存在です。4回生とできる最後の試合、時間を噛み締めて、楽しんで勝ちたいなって思います！頑張ろう🔥",
+    image:""
+  },
+
+  {
+    name:"ちあ",
+    from:"あん",
+    message:"ついに最終戦だね、、！嬉しい思いも、悔しい思いもたくさん味わったリーグ戦だったかな？？ちあの成長ぶりには本当に驚かされるしドローもATもこなしちゃうちあはまじでかっこいいし尊敬！！笑　4回生のためにも、来年の自分たちのためにも必ず2部に上がりたいなって思ってます。最後まで力貸してほしいです、！絶対に勝とう🔥。",
+    image:""
+  },
+
+  {
+    name:"ちあ",
+    from:"りむ",
+    message:"2部昇格が目の前に見えてたね！ちあの努力はピカイチで、実力をしっかり身につけててえらい。1回生の頃から努力を惜しまずやってきたちあだからこそ、ATとしてやけどいつも試合に出て活躍して、点取れてるんやと思う。同女に新しい光をもたらしてくれてありがとう！ちあの努力は入れ替え戦でも絶対活かせる。自信を持って緊張しすぎず、一緒に2部昇格を勝ち取ろうね！マジで勝つよ🔥",
+    image:""
+  },
+
+  {
+    name:"ちあ",
+    from:"いぶ",
+    message:"いよいよ2部に上がる時が来たね。これまでずっとずっと一緒に戦ってくれてありがとう！いつもひたむきにラクロスしている姿がめっちゃいいね去年3部降格してから1年。去年の悔しさを晴らしてまた最高の景色を見ようね！！私が守るから落ち着いて攻め気で！絶対勝って2部昇格🔥",
+    image:""
+  },
+
+  {
+    name:"ちあ",
+    from:"とら",
+    message:"常に上手くなろうと練習に取り組んだりする姿からいつも刺激をもらってるよ！ATとして一緒に入ることも増えて、嬉しい☺️頑張ろうね！",
+    image:""
+  },
+
+  {
+    name:"ちあ",
+    from:"はお",
+    message:"今期はATで出場してもらうことが多く、MFで頑張ってくれているちあの気持ちに寄り添えてない部分もあって申し訳なく思ってます。分からないことはそのままにせず、聞いてくれるちあの練習に対しての姿勢や、芯のあるプレーはチームに力を与えてくれてるなって強く感じる！今期のリーグ戦で、ちあは試合中に流れを変えるプレーしてくれたなと感じてて、コートネームにかけた思いをまさに体現してるなと嬉しい気持ちでいっぱいです。リーグ期間を経て、すごく上達して、プレーに安定感がでてきたね！そんなちあと一緒にプレーしてるのはすごく楽しい！！入替戦はすっごく緊張すると思うけど、緊張とか迷いとかに縛られず、思い切ったプレーでいこう！！自分も仲間も信じて、必ず勝って2部昇格しよう！！",
+    image:""
+  }
+
+];
+
+
+/* ===== メンバー紹介 ===== */
+
+const members = [
+
+  {name:"#1 いち",feature:"クールな実力者",image:"images/1ichi.jpg"},
+  {name:"#5 ぴの",feature:"海を越えるチーム愛",image:"images/5pino.jpg"},
+  {name:"#6 よる",feature:"静かなる守備の要",image:"images/6yoru.jpg"},
+  {name:"#7 あん",feature:"ゴール前の番人",image:"images/7ann.jpg"},
+  {name:"#9 りと",feature:"思考する努力家",image:"images/9rito.jpg"},
+  {name:"#10 らび",feature:"同女の守り神",image:"images/10lavi.jpg"},
+  {name:"#11 りむ",feature:"流れを変えるゲームチェンジャー",image:"images/11rimu.jpg"},
+  {name:"#12 なつ",feature:"勝負の切り札",image:"images/12natsu.jpg"},
+  {name:"#14 おと",feature:"神出鬼没のアタッカー",image:"images/14oto.jpg"},
+  {name:"#17 にこ",feature:"チームの大黒柱",image:"images/17nico.jpg"},
+  {name:"#22 ると",feature:"チームの盾",image:"images/22ruto.jpg"},
+  {name:"#24 いぶ",feature:"揺るがぬ闘志の持ち主",image:"images/24eve.jpg"},
+  {name:"#27 きい",feature:"小さな太陽",image:"images/27kee.jpg"},
+  {name:"#28 りた",feature:"進化し続ける期待の星",image:"images/28rita.jpg"},
+  {name:"#32 あろ",feature:"ひたむきなチャレンジャー",image:"images/32alo.jpg"},
+  {name:"#36 とら",feature:"小柄な芯の強き探究者",image:"images/36tora.jpg"},
+  {name:"#61 はお",feature:"才色兼備のパワーモンスター",image:"images/61hao.jpg"},
+  {name:"#66 ぴん",feature:"ギャップ満点の頑張り屋",image:"images/66pin.JPG"},
+  {name:"#70 ちあ",feature:"吸収力抜群の成長株",image:"images/70cheer.JPG"},
+  {name:"MG れん",feature:"チームの司令塔",image:"images/mgren.jpg"},
+  {name:"ST れお",feature:"チームに舞い戻った光",image:"images/stleo.jpg"},
+
+
+ 
+
+];
+
+
+/* ===== 封筒の表示 ===== */
+
+const grid = document.getElementById("grid");
+const modal = document.getElementById("modal");
+
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const OPEN_DELAY = reduceMotion ? 0 : 1250;
+
+let busy = false;
+
+
+/* ===== 手紙を表示する処理 ===== */
+
+function showLetter(letter){
+
+  document.getElementById("to").textContent =
+    letter.name || `${recipient}さんへ`;
+
+  const msg = document.getElementById("message");
+
+  msg.textContent = "";
+
+  if(letter.image){
+
+    const img = document.createElement("img");
+
+    img.src = letter.image;
+    img.alt = letter.message || "手書きのメッセージ";
+
+    msg.appendChild(img);
+
+  }else{
+
+    msg.textContent = letter.message;
+
+  }
+
+  document.getElementById("from").textContent = letter.from;
+
+  modal.classList.add("show");
+
+  document.getElementById("close").focus();
+
+}
+
+
+/* ===== 封筒を作成 ===== */
+
+letters.forEach((letter,i)=>{
+
+  const item = document.createElement("div");
+  item.className = "item";
+
+  const btn = document.createElement("button");
+
+  btn.className = "envelope-btn";
+  btn.type = "button";
+
+  btn.setAttribute(
+    "aria-label",
+    `${letter.from}からの手紙を開く`
+  );
+
+  btn.innerHTML = `
+    <span class="envelope">
+      <span class="env-back"></span>
+      <span class="letter-peek">A LETTER FOR YOU</span>
+      <span class="env-front"></span>
+      <span class="env-fold-left"></span>
+      <span class="env-fold-right"></span>
+      <span class="flap"></span>
+      <span class="seal">♡</span>
+    </span>
+
+    <span class="sender"></span>
+    <span class="num">LETTER 0${i+1}</span>
+    <span class="open-mark">OPEN</span>
+  `;
+
+  btn.querySelector(".sender").textContent = letter.from;
+
+  btn.addEventListener("click",()=>{
+
+    if(busy) return;
+
+    if(item.classList.contains("opened")){
+      showLetter(letter);
+      return;
+    }
+
+    busy = true;
+
+    item.classList.add("opened");
+
+    window.setTimeout(()=>{
+      busy = false;
+      showLetter(letter);
+    },OPEN_DELAY);
+
+  });
+
+  item.appendChild(btn);
+  grid.appendChild(item);
+
+});
+
+
+/* ===== メンバー紹介を表示 ===== */
+
+const memberGrid = document.getElementById("members-grid");
+
+members.forEach((member,i)=>{
+
+  const card = document.createElement("article");
+  card.className = "member-card";
+
+  const photoWrap = document.createElement("div");
+  photoWrap.className = "member-photo-wrap";
+
+  const placeholder = document.createElement("div");
+  placeholder.className = "member-photo-placeholder";
+  placeholder.textContent = "PHOTO";
+
+  const photo = document.createElement("img");
+
+  photo.className = "member-photo";
+  photo.src = member.image;
+  photo.alt = `${member.name}の写真`;
+  photo.loading = "lazy";
+
+  photo.addEventListener("error",()=>{
+    photo.remove();
+  });
+
+  photoWrap.append(placeholder,photo);
+
+  const info = document.createElement("div");
+  info.className = "member-info";
+
+  const number = document.createElement("div");
+  number.className = "member-number";
+  number.textContent = `MEMBER ${String(i+1).padStart(2,"0")}`;
+
+  const name = document.createElement("div");
+  name.className = "member-name";
+  name.textContent = member.name;
+
+  const feature = document.createElement("div");
+  feature.className = "member-feature";
+  feature.textContent = member.feature;
+
+  info.append(number,name,feature);
+
+  card.append(photoWrap,info);
+
+  memberGrid.appendChild(card);
+
+  photo.addEventListener("load",()=>{
+    placeholder.style.display = "none";
+  });
+
+});
+
+
+/* ===== モーダルを閉じる処理 ===== */
+
+function closeModal(){
+  modal.classList.remove("show");
+}
+
+document.getElementById("close").addEventListener("click",closeModal);
+
+document.getElementById("back").addEventListener("click",closeModal);
+
+modal.addEventListener("click",e=>{
+  if(e.target===modal) closeModal();
+});
+
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape") closeModal();
+});
+
+</script>
+
+</body>
+</html>
